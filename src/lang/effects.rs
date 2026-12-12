@@ -304,6 +304,7 @@ fn environment(lang: Lang) -> &'static [&'static str] {
         Lang::Java | Lang::Kotlin => &[
             "System.getenv(",
             "System.getProperty(",
+            "System.lineSeparator(",
             "System.getProperties(",
             "InetAddress.getLocalHost(",
             "Locale.getDefault(",
@@ -3189,6 +3190,14 @@ mod tests {
             (
                 Lang::Java,
                 "String f(String x){ return System.getenv(\"HOME\") + x; }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x){ return System.lineSeparator() + x; }",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = System.lineSeparator() + x",
             ),
             (
                 Lang::Java,

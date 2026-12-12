@@ -127,6 +127,10 @@
   did. A relative path is joined to the working directory, so before, `bridge` scaffolded such an
   export, the recording held this machine's directory and a port that returns it matched every
   case.
+- Java/Kotlin: a function that calls `System.lineSeparator()` stays in the original language, as
+  one that calls `System.getProperty("line.separator")` already did. Before, `bridge` scaffolded
+  such a function, so a recording made on Unix could hard-code `"\n"` instead of returning
+  `"\r\n"` on Windows.
 - C#: an export that calls `Path.GetRandomFileName()` or `Path.GetTempFileName()` (including the
   `System.IO.Path.` spelling) stays in C#, as one that calls `Guid.NewGuid()` already did. Each
   call returns a fresh random name, so before, `bridge` scaffolded such an export and the recording
