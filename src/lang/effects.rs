@@ -460,6 +460,8 @@ fn clock_and_random(lang: Lang) -> &'static [&'static str] {
             "crypto.randomUUID(",
             "crypto.getRandomValues(",
             "crypto.randomBytes(",
+            "crypto.randomFillSync(",
+            "crypto.randomFill(",
             "crypto.randomInt(",
             // Also `process.hrtime.bigint()`.
             "process.hrtime",
@@ -3708,6 +3710,8 @@ function f(): string {
         for body in [
             "process.hrtime.bigint()",
             "crypto.randomInt(6)",
+            "crypto.randomFillSync(buf)",
+            "crypto.randomFill(buf)",
             // #1451
             "Date().slice(4, 15)",
             "[...Date()].length",
