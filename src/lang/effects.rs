@@ -312,6 +312,30 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "Charset.defaultCharset(",
             "Runtime.getRuntime(",
             "ProcessHandle.current(",
+            // Kotlin's `File` properties and `Path` members for the same. `.absolutePath` does not
+            // match `.absolutePathString(`, so both are listed.
+            ".absolutePath",
+            ".canonicalPath",
+            ".absoluteFile",
+            ".canonicalFile",
+            ".absolutePathString(",
+            ".absolute(",
+            // A path made absolute or canonical is joined to the working directory.
+            ".toAbsolutePath(",
+            ".toRealPath(",
+            ".getAbsolutePath(",
+            ".getCanonicalPath(",
+            ".getAbsoluteFile(",
+            ".getCanonicalFile(",
+            // Bare, these are Kotlin's: `createTempFile(` is `kotlin.io.path.createTempFile` (the
+            // `kotlin.io` one is deprecated), and `createTempDir(` is the older `kotlin.io` one.
+            "createTempFile(",
+            "createTempDir(",
+            "createTempDirectory(",
+            // A temp file or folder is made in the machine's temp folder under a random name.
+            ".createTempFile(",
+            ".createTempDir(",
+            ".createTempDirectory(",
         ],
         Lang::Ruby => &[
             "ENV[",
@@ -3175,6 +3199,90 @@ mod tests {
                 "long f(long x){ return ProcessHandle.current().pid() + x; }",
             ),
             (
+                Lang::Kotlin,
+                "fun f(x: String): String = File(x).absolutePath",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = File(x).canonicalPath",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = File(x).absoluteFile.name",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = File(x).canonicalFile.name",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = Path(x).absolutePathString()",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = Path(x).absolute().toString()",
+            ),
+            (
+                Lang::Java,
+                "String f(String x){ return Paths.get(x).toAbsolutePath().toString(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return Paths.get(x).toRealPath().toString(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x){ return new File(x).getAbsolutePath(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return new File(x).getCanonicalPath(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x){ return new File(x).getAbsoluteFile().getName(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return new File(x).getCanonicalFile().getName(); }",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = createTempFile(x, \".tmp\").toString()",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = createTempDir(x).name",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = createTempDirectory(x).toString()",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = kotlin.io.createTempDir(x).name",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = kotlin.io.path.createTempFile(x, \".tmp\").toString()",
+            ),
+            (
+                Lang::Kotlin,
+                "fun f(x: String): String = kotlin.io.path.createTempDirectory(x).toString()",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return File.createTempFile(x, \".tmp\").getName(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return Files.createTempFile(x, \".tmp\").toString(); }",
+            ),
+            (
+                Lang::Java,
+                "String f(String x) throws Exception { return Files.createTempDirectory(x).toString(); }",
+            ),
+            (
                 Lang::Csharp,
                 "public static int F(int x) => Environment.ProcessorCount * x;",
             ),
@@ -3376,6 +3484,16 @@ mod tests {
                 why.as_deref().is_some_and(|w| w.contains("environment")),
                 "{lang:?}: {why:?}"
             );
+        }
+        // A longer name a project gives itself is not an absolute-path read.
+        for body in [
+            "return x.absoluteValue",
+            "return x.absolutePathLength",
+            "return x.absoluteFileCount",
+            "return abs(x)",
+        ] {
+            let code = format!("fun f(x: String): Int {{ {body} }}");
+            assert_eq!(reason(Lang::Kotlin, &["x"], &code), None, "{body}");
         }
         // The Swift clock: now plus an offset, the reference-date property, the Swift 5.7
         // clocks and the C `time(nil)` (#1578).

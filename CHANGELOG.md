@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Java and Kotlin: a function that calls `File.createTempFile()`, `Files.createTempFile()`,
+  `Files.createTempDirectory()`, Kotlin's `kotlin.io.path.createTempFile()`, `createTempDir()` or
+  `createTempDirectory()`, or makes a path absolute or canonical (`toAbsolutePath()`,
+  `toRealPath()`, `getAbsolutePath()`, `getCanonicalPath()`, `getAbsoluteFile()`,
+  `getCanonicalFile()`, Kotlin's `absolutePath`, `canonicalPath`, `absoluteFile`, `canonicalFile`,
+  `absolutePathString()` and `absolute()`) stays in the original, and `analyze` lists it as
+  reading shared state, as `System.getenv()` already did. Before, `bridge` scaffolded such a
+  function, so the recording held this machine's temp folder, random file name or working
+  directory.
 - TS/JS: `analyze` flags `os.freemem()`, `os.totalmem()`, `os.loadavg()` and `os.uptime()` as
   shared state. `bridge` keeps functions that use them in JS/TS so they keep reading the machine
   they run on.
