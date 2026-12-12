@@ -2242,6 +2242,7 @@ fun stamp(n: Long): Long = System.nanoTime() + n
             assert_eq!(reason(name), Some(expected.as_str()), "{name}: {fns:?}");
         }
     }
+
     #[test]
     fn a_primitive_array_is_named_with_the_reason_the_wire_gives() {
         // int, long, double and boolean element arrays are what the Java wire converts.

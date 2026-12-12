@@ -3179,6 +3179,7 @@ mod tests {
             (Lang::Ruby, "def self.f(x)\n  File.join(Dir.getwd, x)\nend"),
             (Lang::Ruby, "def self.f(x)\n  File.realpath(x)\nend"),
             (Lang::Ruby, "def self.f(x)\n  Pathname.pwd + x\nend"),
+            (Lang::Ruby, "def self.f(x)\n  Pathname.getwd + x\nend"),
             (
                 Lang::Ruby,
                 "def self.f(x)\n  File.expand_path(\"~/\" + x)\nend",
@@ -3265,6 +3266,7 @@ mod tests {
                 "function F { param($X) [IO.Path]::GetFullPath($X) }",
             ),
             (Lang::Powershell, "function F { param($X) Resolve-Path $X }"),
+            (Lang::Powershell, "function F { param($X) Convert-Path $X }"),
             (
                 Lang::C,
                 "int f(int x) {\n    return getenv(\"HOME\") ? x : 0;\n}",

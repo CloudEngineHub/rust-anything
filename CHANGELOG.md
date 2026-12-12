@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- C: a function that calls `realpath(` or `sysconf(` stays in C. Its result depends on the
+  machine it runs on, so a recording of it would not hold elsewhere (#2153).
+- Kotlin: a function that times itself with `measureTimeMillis`, `measureNanoTime` or
+  `TimeSource.Monotonic.markNow()` stays in Kotlin (#2154).
+- TypeScript: a function that calls `crypto.randomFillSync` or `crypto.randomFill` stays in
+  TypeScript, like `randomBytes` already did (#2156).
+- Python: a function that calls `os.uname()` or `platform.uname()` stays in Python (#2157).
+- Ruby: a function that calls `File.realpath`, `Pathname.pwd` or `Pathname.getwd` stays in Ruby,
+  like `Dir.getwd` already did (#2158).
+- PowerShell: a function that calls `Resolve-Path`, `Convert-Path` or `[IO.Path]::GetFullPath`
+  stays in PowerShell (#2159).
 - `doctor` checks for the rustfmt and clippy components and fails without them, with
   `rustup component add rustfmt clippy` as the fix. Before, a minimal rustup install passed
   `doctor`, then `gate` and `selftest` failed on `cargo fmt` and `cargo clippy`.
