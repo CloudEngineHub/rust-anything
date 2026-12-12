@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Swift: `bridge` keeps functions that call `getpid()`, `getppid()`, `getuid()`, `geteuid()` or
+  `gethostname()` in Swift, including calls qualified with `Darwin` or `Glibc`. Their results
+  depend on the running process, user or host (#2160).
 - Go: a function that reads `os.Args` stays in Go. Before, `bridge` scaffolded it and the
   recording held the record driver's path and arguments (#2162).
 - C: a function that calls `realpath(` or `sysconf(` stays in C. Its result depends on the

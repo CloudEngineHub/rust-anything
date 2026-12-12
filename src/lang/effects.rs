@@ -426,6 +426,21 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "NSUserName(",
             "NSFullUserName(",
             "getenv(",
+            "getpid(",
+            "getppid(",
+            "getuid(",
+            "geteuid(",
+            "gethostname(",
+            "Darwin.getpid(",
+            "Darwin.getppid(",
+            "Darwin.getuid(",
+            "Darwin.geteuid(",
+            "Darwin.gethostname(",
+            "Glibc.getpid(",
+            "Glibc.getppid(",
+            "Glibc.getuid(",
+            "Glibc.geteuid(",
+            "Glibc.gethostname(",
             // The machine's time zone, locale and calendar, as Java's `TimeZone.getDefault(`
             // and `Locale.getDefault(` (#1746).
             "TimeZone.current",
@@ -3030,6 +3045,28 @@ mod tests {
     }
 
     #[test]
+    fn swift_posix_environment_calls_can_be_module_qualified() {
+        for call in [
+            "getpid()",
+            "getppid()",
+            "getuid()",
+            "geteuid()",
+            "gethostname(&buf, 256)",
+        ] {
+            for module in ["Darwin", "Glibc"] {
+                let code = format!("{module}.{call}");
+                let why = reason(Lang::Swift, &[], &code);
+                assert!(
+                    why.is_some_and(|w| w.contains("reads the environment")),
+                    "{code}"
+                );
+            }
+            let method = format!("obj.{call}");
+            assert_eq!(reason(Lang::Swift, &[], &method), None, "{method}");
+        }
+    }
+
+    #[test]
     fn environment_clock_and_state_are_found() {
         // A longer member is another property, not the machine's calendar or locale (#1746).
         for code in [
@@ -3213,6 +3250,26 @@ mod tests {
             (
                 Lang::Swift,
                 "public func f(_ x: String) -> String {\n    return NSUserName() + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: Int) -> Int {\n    return Int(getpid()) + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: Int) -> Int {\n    return Int(getppid()) + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: Int) -> Int {\n    return Int(getuid()) + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: Int) -> Int {\n    return Int(geteuid()) + x\n}",
+            ),
+            (
+                Lang::Swift,
+                "public func f(_ x: String) -> String {\n    var buf = [CChar](repeating: 0, count: 256)\n    gethostname(&buf, 256)\n    return String(cString: buf) + x\n}",
             ),
             (
                 Lang::Swift,
