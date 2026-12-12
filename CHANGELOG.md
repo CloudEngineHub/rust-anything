@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TS/JS: `analyze` flags `os.freemem()`, `os.totalmem()`, `os.loadavg()` and `os.uptime()` as
+  shared state. `bridge` keeps functions that use them in JS/TS so they keep reading the machine
+  they run on.
 - Swift: `bridge` keeps functions that call `getpid()`, `getppid()`, `getuid()`, `geteuid()` or
   `gethostname()` in Swift, including calls qualified with `Darwin` or `Glibc`. Their results
   depend on the running process, user or host (#2160).
