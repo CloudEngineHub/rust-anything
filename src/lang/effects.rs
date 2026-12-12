@@ -401,6 +401,11 @@ fn environment(lang: Lang) -> &'static [&'static str] {
             "$pid",
             "[system.io.path]::gettemppath(",
             "[io.path]::gettemppath(",
+            // Resolve a relative path against the current location (#2159).
+            "resolve-path",
+            "convert-path",
+            "[system.io.path]::getfullpath(",
+            "[io.path]::getfullpath(",
             "$pshome",
             // Machine culture and time zone (#1926).
             "get-culture",
@@ -1239,8 +1244,18 @@ fn find_all_in_prefix<'a>(
                         .next_back()
                         .is_some_and(|c| is_ident(c) || c == '.')
                 });
+            // In PowerShell, `${...}` is a variable name that may hold any characters, so
+            // `${Resolve-Path}` is a variable, not a call to `Resolve-Path`. A `$` needle is
+            // still a variable read: `${env:HOME}` is `$env:HOME`.
+            let is_inside_braced_var = lang == Lang::Powershell
+                && !needle.starts_with('$')
+                && hay[..i]
+                    .rfind("${")
+                    .is_some_and(|open| !hay[open + 2..i].contains('}'));
+            let powershell_cmdlet_for_match = powershell_cmdlet && !is_inside_braced_var;
             let continues = (before.is_some_and(|c| {
-                (is_ident(first) && (is_ident(c) || (powershell_cmdlet && c == '-'))) || c == '.'
+                (is_ident(first) && (is_ident(c) || (powershell_cmdlet_for_match && c == '-')))
+                    || c == '.'
             }) && !spread
                 && !kernel
                 || after_member_operator(lang, &hay[..i]))
@@ -1254,9 +1269,9 @@ fn find_all_in_prefix<'a>(
             // while an adjacent `-` continues a cmdlet name (so `Get-Date-Format` is not `Get-Date`).
             let longer_name = rest.starts_with(|c| {
                 (is_ident(c) && !(powershell_variable && c == '$'))
-                    || (powershell_cmdlet && c == '-')
+                    || (powershell_cmdlet_for_match && c == '-')
             });
-            let longer = ((method || now || whole || powershell_cmdlet) && longer_name)
+            let longer = ((method || now || whole || powershell_cmdlet_for_match) && longer_name)
                 || ((ruby_member || with_arguments) && ruby_suffix);
             let fixed = (now && passes_arguments(lang, rest))
                 || (with_arguments && !ruby_call_with_arguments(&hay[..i], rest));
@@ -1269,7 +1284,12 @@ fn find_all_in_prefix<'a>(
                 || (before == Some(':') && !hay[..i].ends_with("::") && !rest.starts_with('('))
                 || matches!(before, Some('@' | '$'))
                 || after_def(&hay[..i]));
-            ((!continues || needle.starts_with('$')) && call_ok && !longer && !fixed && !not_call)
+            ((!continues || needle.starts_with('$'))
+                && call_ok
+                && !longer
+                && !fixed
+                && !not_call
+                && !is_inside_braced_var)
                 .then_some(i)
         })
 }
@@ -3241,6 +3261,11 @@ mod tests {
                 "function F { param($X) [IO.Path]::GetTempPath() + $X }",
             ),
             (
+                Lang::Powershell,
+                "function F { param($X) [IO.Path]::GetFullPath($X) }",
+            ),
+            (Lang::Powershell, "function F { param($X) Resolve-Path $X }"),
+            (
                 Lang::C,
                 "int f(int x) {\n    return getenv(\"HOME\") ? x : 0;\n}",
             ),
@@ -3375,6 +3400,8 @@ mod tests {
             "function Get-Date-Format { 'yyyy' }",
             "function Format-Get-Date { 'yyyy' }",
             "function F { param($X) Get-LocationLabel -City $X }",
+            "function F { param($X) Resolve-PathSafe $X }",
+            "function F { param($X) Convert-PathSafe $X }",
             "function Get-RandomSeedHelp { 'pass -SetSeed 42' }",
             "function New-GuidFormatter { 'hex' }",
         ] {
@@ -3387,6 +3414,15 @@ mod tests {
         ] {
             assert!(reason(Lang::Powershell, &[], code).is_some(), "{code}");
         }
+        // `${...}` is a variable name, not a cmdlet call, even when it holds a cmdlet's name.
+        assert_eq!(
+            reason(
+                Lang::Powershell,
+                &[],
+                "function F { param([string]$x) ${Resolve-Path} = $x; ${Resolve-Path} }"
+            ),
+            None
+        );
         // A longer name is another member or variable (#1565).
         assert_eq!(
             reason(Lang::Ts, &[], "function f(x){ return process.pidfd + x }"),
